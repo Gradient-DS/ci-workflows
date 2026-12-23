@@ -1,0 +1,5 @@
+actionlint
+__pycache__/
+.venv/
+.worktrees/
+thoughts/

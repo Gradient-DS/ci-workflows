@@ -1,0 +1,32 @@
+name: Security Scanning
+
+# This repo's own source scans, with its own copy of the shared workflow: on every pull request, every
+# push to main and a weekly schedule, so a new advisory against an unchanged lockfile still shows up.
+# ci.yml owns the required `gate` (pre-commit and pytest); this workflow adds no second check of that
+# name. gitleaks always scans the full history.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+# PR runs cancel superseded runs; every other run gets its own group so none is ever cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  source:
+    if: github.event.pull_request.draft != true
+    uses: ./.github/workflows/security-source.yml
+    secrets: inherit
+    permissions:
+      contents: read
+    with:
+      # Bandit on the helpers and the packages; pip-audit on the root uv lockfile.
+      python-paths: 'scripts packages'
+      python-uv: true

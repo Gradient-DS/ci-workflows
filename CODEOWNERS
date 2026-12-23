@@ -1,0 +1,7 @@
+# Every Gradient-DS repository's CI runs what is in here.
+# Changes need the security team.
+/.github/   @Gradient-DS/security
+/actions/   @Gradient-DS/security
+/falco/     @Gradient-DS/security
+/pre-commit/ @Gradient-DS/security
+/scripts/   @Gradient-DS/security
