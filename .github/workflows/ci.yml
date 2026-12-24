@@ -14,6 +14,10 @@ jobs:
     uses: ./.github/workflows/pre-commit.yml
     secrets: inherit
 
+  commit-messages:
+    if: github.event.pull_request.draft != true
+    uses: ./.github/workflows/commit-messages.yml
+
   pytest:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
@@ -56,9 +60,9 @@ jobs:
 
       - run: uv run pytest -v
 
-  # The required check: reports on every non-draft run, red unless both jobs passed.
+  # The required check: reports on every non-draft run, red unless every job passed.
   gate:
-    needs: [pre-commit, pytest]
+    needs: [pre-commit, commit-messages, pytest]
     if: ${{ always() && github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -66,7 +70,8 @@ jobs:
       - name: Every job passed
         env:
           PRE_COMMIT: ${{ needs.pre-commit.result }}
+          COMMIT_MESSAGES: ${{ needs.commit-messages.result }}
           PYTEST: ${{ needs.pytest.result }}
         run: |
-          echo "pre-commit: $PRE_COMMIT, pytest: $PYTEST"
-          test "$PRE_COMMIT" = success && test "$PYTEST" = success
+          echo "pre-commit: $PRE_COMMIT, commit-messages: $COMMIT_MESSAGES, pytest: $PYTEST"
+          test "$PRE_COMMIT" = success && test "$COMMIT_MESSAGES" = success && test "$PYTEST" = success

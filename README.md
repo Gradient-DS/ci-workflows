@@ -16,6 +16,7 @@ requests. Org governance and the attack-test packages live in the private
 | `.github/workflows/security-source.yml` | Reusable: gitleaks, Bandit, Semgrep (opt-in), pip-audit, npm audit and trivy config, plus the exception-file gate, as steps of one `Source scans` job |
 | `.github/workflows/security-image.yml` | Reusable: Trivy image scan, of an image it builds or of a pushed digest (`image-ref`) |
 | `.github/workflows/pre-commit.yml` | Reusable: runs the caller's `.pre-commit-config.yaml` on all files and checks its ruff config against the org baseline; check name `pre-commit / pre-commit` |
+| `.github/workflows/commit-messages.yml` | Reusable: checks that every commit of a pull request is a conventional commit; skips bot PRs and promotions; check name `commit-messages / commit-messages` |
 | `.github/workflows/runtime-security.yml` | Reusable: brings up a caller's stack under Falco, drives its traffic, gates on egress and sensitive reads |
 | `actions/linear-link` | Composite: fails a PR whose description links no Linear ticket ([README](actions/linear-link/README.md)) |
 | `actions/tested-tree/{record,check}` | Composite: reuse a passing run's result on a push of the exact same git tree ([README](actions/tested-tree/README.md)) |

@@ -1,4 +1,7 @@
 # Org baseline (ci-workflows pre-commit/). Fast checks only; tests and type checks run in CI.
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks that name no stage would otherwise also run on commit-msg.
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -29,3 +32,7 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.21.1
+    hooks:
+      - id: commitizen
