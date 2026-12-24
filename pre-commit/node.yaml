@@ -1,4 +1,7 @@
 # Org baseline (ci-workflows pre-commit/). Fast checks only; tests and type checks run in CI.
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks that name no stage would otherwise also run on commit-msg.
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -19,6 +22,10 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.21.1
+    hooks:
+      - id: commitizen
   # The repo's own eslint/prettier, on staged files only. Add these only once
   # that lint is clean. In CI, pass the package dirs as `node-dirs` to the
   # pre-commit workflow so `npm ci` has run before the hooks do.

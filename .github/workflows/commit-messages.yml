@@ -1,0 +1,80 @@
+name: commit-messages
+
+# Backstop for the commitizen commit-msg hook in the org pre-commit baseline:
+# checks that every commit a pull request adds is a conventional commit
+# (`<type>: <summary>`). Merges are merge commits, so each of them lands on the
+# base branch. The caller's own commitizen config applies if it has one. Call it
+# from a job named `commit-messages`, so the check is
+# `commit-messages / commit-messages`:
+#
+#   commit-messages:
+#     if: github.event.pull_request.draft != true
+#     uses: Gradient-DS/ci-workflows/.github/workflows/commit-messages.yml@<sha> # vN
+
+on:
+  workflow_call:
+    inputs:
+      timeout-minutes:
+        description: 'Job timeout.'
+        type: number
+        default: 5
+      runs-on:
+        description: >-
+          Runner label. Self-hosted runners (e.g. an org-level runner group) must
+          be restricted to private repos.
+        type: string
+        default: 'ubuntu-latest'
+
+jobs:
+  # No `permissions:` here: the job inherits the calling job's grant, and it
+  # only reads the repository.
+  commit-messages:
+    name: commit-messages
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      # 'true' or 'false'. Steps are skipped, not the job, so a caller's gate
+      # sees `success`. Bots write their own messages, and the commits of a
+      # promotion were checked when they entered dev.
+      CHECK: >-
+        ${{ github.event.pull_request != null
+        && github.event.pull_request.user.type != 'Bot'
+        && !(github.event.pull_request.head.repo.full_name == github.repository
+        && ((github.head_ref == 'dev' && github.base_ref == 'test')
+        || (github.head_ref == 'test' && github.base_ref == 'main'))) }}
+      # Keep equal to the commitizen rev in pre-commit/ (a test checks it).
+      COMMITIZEN_VERSION: '4.21.1'
+    steps:
+      - name: Nothing to check
+        if: env.CHECK != 'true'
+        run: echo "Not a pull request, or one from a bot or a promotion; its commits are not checked."
+
+      - uses: actions/checkout@v6
+        if: env.CHECK == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v7
+        if: env.CHECK == 'true'
+        with:
+          version: '0.13.7'
+          # No lock file is needed here, and callers without one would get a warning.
+          enable-cache: false
+
+      - name: Check the commits of this pull request
+        if: env.CHECK == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # The fetched base branch, not the event's base.sha: that one can be
+          # older than a base the pull request has since merged in.
+          range="origin/${BASE_REF}..${HEAD_SHA}"
+          # cz check fails on an empty range, e.g. a rerun after the merge.
+          if [ "$(git rev-list --count "$range")" = 0 ]; then
+            echo "No commits in $range."
+            exit 0
+          fi
+          uvx --from "commitizen==${COMMITIZEN_VERSION}" cz check --rev-range "$range"
